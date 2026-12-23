@@ -107,7 +107,7 @@ themes.forEach((t) => t.rows.forEach((x) => checkRef(x[2], t.t)));
 
 const json = JSON.stringify({ quiz, verseCounts, freshFrom: FRESH_FROM, notes: { chapters, themes } }).replace(/</g, "\\u003c");
 const tpl = fs.readFileSync(tplPath, "utf8");
-if (!tpl.includes("/*__DATA__*/null") || !tpl.includes("/*__PWA__*/")) throw new Error("placeholder missing");
+if (!tpl.includes("/*__SYNC__*/false") || !tpl.includes("/*__DATA__*/null") || !tpl.includes("/*__PWA__*/")) throw new Error("placeholder missing");
 const filled = tpl.replace("/*__DATA__*/null", () => json);
 
 // 1) 클로드 아티팩트용 (완전한 HTML 문서)
@@ -124,7 +124,7 @@ if (pwaDir) {
   const crypto = await import("node:crypto");
   const reg = `if ("serviceWorker" in navigator) { window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(() => {}); }); }
 if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(() => {}); }`;
-  const body = filled.replace("/*__PWA__*/", () => reg);
+  const body = filled.replace("/*__PWA__*/", () => reg).replace("/*__SYNC__*/false", "true"); // 별표 연동은 설치형 앱에서만
   const cut = body.indexOf("</style>") + "</style>".length;
   const headPart = body.slice(0, cut).replace(/<meta name="claude:viewport-fit-sides"[^>]*>\n?/, "");
   const pwaHead = [

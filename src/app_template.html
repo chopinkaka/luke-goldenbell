@@ -236,6 +236,24 @@ button:focus-visible, .card:focus-visible, .v.has-q:focus-visible { outline: 2.5
 .nt-go button { height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; }
 .nt-fresh { width: 100%; min-height: 50px; padding: 0 14px; border-radius: 14px; border: 0; background: var(--ink); color: var(--bg); font-weight: 600; }
 
+/* ---------- Star sync ---------- */
+.star-info { flex: none; min-height: 40px; margin-block: -10px; padding: 0 2px 0 6px; border: 0; background: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; border-radius: 10px; }
+.star-info:disabled { opacity: 1; }
+.pstar { margin-left: auto; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); color: var(--ink); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.pstar[hidden] { display: none; }
+.pstar:not([hidden]) + .star { margin-left: 0; }
+.sy-p { margin: 0; font-size: 15px; line-height: 1.6; word-break: keep-all; }
+.sy-note { margin: 0; font-size: 13px; color: var(--muted); word-break: keep-all; }
+.sy-code { margin: 0; padding: 14px; border-radius: 14px; background: var(--surface-2); text-align: center; font-size: 26px; font-weight: 700; letter-spacing: .04em; font-variant-numeric: tabular-nums; user-select: all; -webkit-user-select: all; }
+.sy-in { width: 100%; height: 50px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 18px; font-weight: 600; }
+.sy-err { margin: 0; font-size: 14px; color: var(--gold); min-height: 1.4em; }
+.sy-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.sy-nums div { padding: 10px 6px; border: 1px solid var(--line); border-radius: 12px; text-align: center; }
+.sy-nums dt { font-size: 13px; color: var(--muted); }
+.sy-nums dd { margin: 0; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sy-col { display: grid; gap: 10px; }
+.sy-col .ctrl { width: 100%; }
+
 /* ---------- Tab bar ---------- */
 .tabbar { flex: none; display: grid; grid-template-columns: 1fr 1fr 1fr; border-top: 1px solid var(--line); background: var(--surface); }
 .tab { height: 58px; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; font-weight: 600; color: var(--muted); }
@@ -335,7 +353,7 @@ button:focus-visible, .card:focus-visible, .v.has-q:focus-visible { outline: 2.5
     <div class="gutter progress">
       <span id="progText"><b>1</b> / 335</span>
       <div class="bar"><i id="progBar"></i></div>
-      <span id="starInfo">★ 0</span>
+      <button class="star-info" id="starInfo" type="button" aria-haspopup="dialog">★ 0</button>
     </div>
     <div class="gutter stage">
       <div class="stack">
@@ -421,7 +439,7 @@ button:focus-visible, .card:focus-visible, .v.has-q:focus-visible { outline: 2.5
         <button class="chip" type="button" data-v="shuffle">섞기</button>
       </div>
     </section>
-    <section class="fs-sec"><h3>모아 풀기</h3><div class="chips"><button class="chip" id="fsStar" type="button" aria-pressed="false"></button><button class="chip" id="fsFresh" type="button" aria-pressed="false"></button></div></section>
+    <section class="fs-sec"><h3>모아 풀기</h3><div class="chips"><button class="chip" id="fsStar" type="button" aria-pressed="false"></button><button class="chip" id="fsPstar" type="button" aria-pressed="false" hidden></button><button class="chip" id="fsFresh" type="button" aria-pressed="false"></button></div></section>
     <section class="fs-sec" id="fsResumeSec" hidden><h3>풀던 곳</h3><button class="link-btn" id="fsResume" type="button"></button></section>
   </div>
   <div class="gutter sheet-actions"><button class="ctrl primary wide" id="fsApply" type="button"></button></div>
@@ -465,12 +483,21 @@ button:focus-visible, .card:focus-visible, .v.has-q:focus-visible { outline: 2.5
   <div class="gutter sheet-body" id="rfWrap"></div>
 </div>
 
+<div class="sheet" id="syncSheet" role="dialog" aria-modal="true" aria-labelledby="syTitle" hidden>
+  <div class="gutter sheet-head">
+    <h2 id="syTitle">별표 연동</h2>
+    <button class="icon-btn" type="button" data-close aria-label="닫기">✕</button>
+  </div>
+  <div class="gutter sheet-body" id="syBody"></div>
+</div>
+
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script>
 const DATA = /*__DATA__*/null;
 const QUIZ = DATA.quiz;
 const verseCounts = DATA.verseCounts;
+const SYNC_OK = /*__SYNC__*/false && "WebSocket" in window && !!(window.crypto && crypto.subtle);
 const NOTES = DATA.notes;
 const FRESH_FROM = DATA.freshFrom;
 const FRESH_N = QUIZ.filter((q) => q.n >= FRESH_FROM).length;
@@ -503,6 +530,7 @@ const state = {
   deck: store.get("deck", null),
   idx: store.get("idx", 0),
   stars: new Set(store.get("stars", [])),
+  pstars: new Set(), // 연동한 상대의 별표
   revealed: false,
   read: new Set(store.get("read", [])),
   readerCh: store.get("readerCh", null),
@@ -516,7 +544,7 @@ const gaeCount = () => Object.keys(state.gae).filter((c) => Array.isArray(state.
 /* ---------- Deck ---------- */
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function matches(f) {
-  return QUIZ.filter((q) => (!f.chs.length || f.chs.includes(q.ch)) && (!f.types.length || f.types.includes(q.t)) && (!f.star || state.stars.has(q.n)) && (!f.fresh || q.n >= FRESH_FROM));
+  return QUIZ.filter((q) => (!f.chs.length || f.chs.includes(q.ch)) && (!f.types.length || f.types.includes(q.t)) && ((!f.star && !f.pstar) || (f.star && state.stars.has(q.n)) || (f.pstar && state.pstars.has(q.n))) && (!f.fresh || q.n >= FRESH_FROM));
 }
 function buildDeck(f) {
   // 많이 풀던 묶음에서 다른 범위로 옮기면 위치를 기억해 두고, 문제 범위 창에서 이어 풀 수 있게 한다
@@ -532,7 +560,7 @@ function deckLabel(f) {
   const parts = [];
   parts.push(f.chs.length ? f.chs.slice().sort((a, b) => (a || 99) - (b || 99)).map((c) => (c === 0 ? "종합" : c + "장")).join("·") : "전체");
   if (f.types.length) parts.push(f.types.join("·"));
-  if (f.star) parts.push("★만");
+  if (f.star || f.pstar) parts.push(f.star && f.pstar ? "둘의 ★" : f.pstar ? "상대 ★만" : "★만");
   if (f.fresh) parts.push("추가 문제");
   parts.push(f.order === "shuffle" ? "섞기" : "순서대로");
   return parts.join(" · ");
@@ -586,14 +614,14 @@ function renderCard() {
   $("#deckLabel").textContent = deckLabel(state.filter);
   $("#progText").innerHTML = total ? `<b>${Math.min(state.idx + 1, total)}</b> / ${total}` : "0 / 0";
   $("#progBar").style.width = total ? ((Math.min(state.idx + 1, total) / total) * 100).toFixed(2) + "%" : "0";
-  $("#starInfo").textContent = "★ " + state.stars.size;
+  renderStarInfo();
   $("#prevBtn").disabled = state.idx <= 0;
   $("#nextBtn").disabled = atEnd;
   $("#revealBtn").disabled = atEnd;
   $("#revealBtn").textContent = state.revealed ? "정답 숨기기" : "정답 보기";
 
   if (!total) {
-    card.innerHTML = `<div class="end">${BELL}<h2>${state.filter.star ? "★ 표시한 문제가 없어요" : "조건에 맞는 문제가 없어요"}</h2><p>${state.filter.star ? "카드 오른쪽 위 ☆를 누르면 다시 볼 문제로 모입니다." : "범위를 넓혀 보세요."}</p><div class="end-actions"><button class="ctrl primary" type="button" data-act="all">전체 문제로</button><button class="ctrl" type="button" data-act="filter">범위 설정</button></div></div>`;
+    card.innerHTML = `<div class="end">${BELL}<h2>${state.filter.star || state.filter.pstar ? "★ 표시한 문제가 없어요" : "조건에 맞는 문제가 없어요"}</h2><p>${state.filter.star ? "카드 오른쪽 위 ☆를 누르면 다시 볼 문제로 모입니다." : "범위를 넓혀 보세요."}</p><div class="end-actions"><button class="ctrl primary" type="button" data-act="all">전체 문제로</button><button class="ctrl" type="button" data-act="filter">범위 설정</button></div></div>`;
     return;
   }
   if (atEnd) {
@@ -605,7 +633,7 @@ function renderCard() {
   const starred = state.stars.has(q.n);
   card.innerHTML =
     `<div class="card-top"><span class="badge">${esc(q.t)}</span><span class="qno">No. ${q.n}${q.ch ? " · " + q.ch + "장" : " · 종합"}</span>` +
-    `<button class="star" type="button" data-act="star" aria-pressed="${starred}" aria-label="다시 볼 문제로 표시">${starred ? "★" : "☆"}</button></div>` +
+    `<span class="pstar" ${state.pstars.has(q.n) ? "" : "hidden"}>상대 ★</span><button class="star" type="button" data-act="star" aria-pressed="${starred}" aria-label="다시 볼 문제로 표시">${starred ? "★" : "☆"}</button></div>` +
     `<div class="card-body">${questionBlock(q)}</div>` +
     `<div class="answer-area">${answerBlock(q)}</div>` +
     `<p class="hint">탭하면 정답 · 옆으로 밀면 다음 문제</p>`;
@@ -723,7 +751,7 @@ card.addEventListener("click", (e) => {
     store.set("stars", [...state.stars]);
     b.setAttribute("aria-pressed", String(state.stars.has(n)));
     b.textContent = state.stars.has(n) ? "★" : "☆";
-    $("#starInfo").textContent = "★ " + state.stars.size;
+    renderStarInfo(); syChanged();
   } else if (act === "restart") { state.idx = 0; state.revealed = false; store.set("idx", 0); renderCard(); }
   else if (act === "shuffle") { buildDeck({ ...state.filter, order: "shuffle" }); renderCard(); }
   else if (act === "stars") { buildDeck({ chs: [], types: [], star: true, order: state.filter.order }); renderCard(); }
@@ -792,7 +820,7 @@ $("#scrim").addEventListener("click", closeSheets);
 document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", closeSheets));
 
 let draft = null;
-function openFilter() { draft = JSON.parse(JSON.stringify(state.filter)); renderFilter(); showSheet($("#filterSheet")); }
+function openFilter() { draft = JSON.parse(JSON.stringify(state.filter)); if (!sync) draft.pstar = false; renderFilter(); showSheet($("#filterSheet")); }
 function toggleIn(arr, v) { const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); }
 function renderFilter() {
   const chs = [`<button class="chip" type="button" data-ch="all" aria-pressed="${!draft.chs.length}">전체</button>`];
@@ -805,6 +833,9 @@ function renderFilter() {
   document.querySelectorAll("#fsOrder .chip").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === draft.order)));
   $("#fsStar").setAttribute("aria-pressed", String(draft.star));
   $("#fsStar").textContent = `★ 표시한 문제만 (${state.stars.size})`;
+  $("#fsPstar").hidden = !sync;
+  $("#fsPstar").setAttribute("aria-pressed", String(!!draft.pstar));
+  $("#fsPstar").textContent = `상대 ★ (${state.pstars.size})`;
   $("#fsFresh").setAttribute("aria-pressed", String(!!draft.fresh));
   $("#fsFresh").textContent = `추가 문제만 (${FRESH_N})`;
   const rs = store.get("resume", null), canResume = !!rs && Array.isArray(rs.deck) && rs.deck.every((x) => byNo.has(x));
@@ -826,6 +857,7 @@ $("#fsType").addEventListener("click", (e) => {
 });
 $("#fsOrder").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (!b) return; draft.order = b.dataset.v; renderFilter(); });
 $("#fsStar").addEventListener("click", () => { draft.star = !draft.star; renderFilter(); });
+$("#fsPstar").addEventListener("click", () => { draft.pstar = !draft.pstar; renderFilter(); });
 $("#fsFresh").addEventListener("click", () => { draft.fresh = !draft.fresh; renderFilter(); });
 $("#fsResume").addEventListener("click", () => {
   const rs = store.get("resume", null); if (!rs) return;
@@ -1196,6 +1228,202 @@ $("#imClear").addEventListener("click", () => {
   if (state.readerCh) renderReader(); else renderList();
 });
 
+/* ---------- 별표 연동 ----------
+   같은 코드를 넣은 기기끼리 별표한 문제 번호를 주고받는다. 공개 MQTT 중계 서버 두 곳을 같이 쓰고(한 곳이 끊겨도 되게),
+   각 기기의 마지막 상태만 보관시킨다. 내용은 코드에서 만든 키로 암호화하고, 주제 이름도 코드에서 만든다. */
+const SY_RELAYS = ["wss://broker.hivemq.com:8884/mqtt", "wss://test.mosquitto.org:8081/mqtt"];
+const SY_ABC = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+let sync = SYNC_OK ? store.get("sync", null) : null; // { code, t, peers: { 기기: { t, s } } }
+let syRun = null;
+let syTimer = 0;
+const syEnc = new TextEncoder(), syDec = new TextDecoder();
+const syHex = (u8) => Array.from(u8, (b) => b.toString(16).padStart(2, "0")).join("");
+const syPretty = (c) => c.slice(0, 5) + "-" + c.slice(5);
+function syId() {
+  let id = store.get("syncId", null);
+  if (!/^[0-9a-f]{16}$/.test(id || "")) { id = syHex(crypto.getRandomValues(new Uint8Array(8))); store.set("syncId", id); }
+  return id;
+}
+function syNewCode() {
+  let c = "";
+  while (c.length < 10) for (const b of crypto.getRandomValues(new Uint8Array(16))) if (b < 248 && c.length < 10) c += SY_ABC[b % 31];
+  return c;
+}
+// 카톡 메시지를 통째로 붙여넣어도 코드만 골라낸다
+function syReadCode(text) {
+  const up = text.toUpperCase();
+  const m = up.match(/(?:^|[^A-Z0-9])([A-Z0-9]{5})\s*-\s*([A-Z0-9]{5})(?![A-Z0-9])/);
+  const c = m ? m[1] + m[2] : up.replace(/[\s-]/g, "");
+  return c.length === 10 && [...c].every((x) => SY_ABC.includes(x)) ? c : null;
+}
+function syPack(set) {
+  const u = new Uint8Array(Math.ceil((QUIZ.length + 1) / 8));
+  set.forEach((n) => { if (n > 0 && n <= QUIZ.length) u[n >> 3] |= 1 << (n & 7); });
+  return btoa(String.fromCharCode(...u));
+}
+function syUnpack(s) {
+  const raw = atob(s), out = [];
+  for (let i = 0; i < raw.length; i++) for (let b = 0; b < 8; b++) if (raw.charCodeAt(i) & (1 << b) && byNo.has(i * 8 + b)) out.push(i * 8 + b);
+  return out;
+}
+function syMerge() {
+  state.pstars = new Set();
+  if (sync) Object.values(sync.peers).forEach((p) => { try { syUnpack(p.s).forEach((n) => state.pstars.add(n)); } catch (e) {} });
+}
+async function syKeys(code) {
+  const base = await crypto.subtle.importKey("raw", syEnc.encode(code), "PBKDF2", false, ["deriveBits"]);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: syEnc.encode("luke-goldenbell-stars-v1"), iterations: 200000 }, base, 384));
+  return { room: "lukegb/" + syHex(bits.slice(0, 16)) + "/", key: await crypto.subtle.importKey("raw", bits.slice(16), "AES-GCM", false, ["encrypt", "decrypt"]) };
+}
+const syStr = (s) => { const b = syEnc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
+function syPkt(head, body) {
+  const len = []; let n = body.length;
+  do { let d = n % 128; n = Math.floor(n / 128); if (n) d |= 128; len.push(d); } while (n);
+  return new Uint8Array([head, ...len, ...body]);
+}
+async function sySeal(run, obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: syEnc.encode(run.id) }, run.key, syEnc.encode(JSON.stringify(obj))));
+  return syPkt(0x31, [...syStr(run.room + run.id), ...iv, ...ct]); // 0x31: 마지막 상태로 보관
+}
+async function syPublish(extra) {
+  const run = syRun; if (!run || !sync) return;
+  sync.t = Math.max(Date.now(), (sync.t || 0) + 1); store.set("sync", sync);
+  const p = await sySeal(run, { t: sync.t, s: syPack(state.stars), ...extra });
+  run.links.forEach((l) => { if (l.ok) { try { l.ws.send(p); } catch (e) {} } });
+}
+async function syReceive(run, topic, data) {
+  const id = topic.slice(run.room.length);
+  if (!topic.startsWith(run.room) || id === run.id || !/^[0-9a-f]{16}$/.test(id) || data.length < 29) return;
+  let m;
+  try { m = JSON.parse(syDec.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: data.slice(0, 12), additionalData: syEnc.encode(id) }, run.key, data.slice(12)))); } catch (e) { return; }
+  if (run !== syRun || !sync || typeof m.t !== "number" || typeof m.s !== "string") return;
+  const old = sync.peers[id];
+  if (old && m.t <= old.t) return;
+  if (m.bye) { if (!old) return; delete sync.peers[id]; toast("상대가 연동을 해제했어요"); }
+  else { if (!old) toast("상대와 연동됐어요"); sync.peers[id] = { t: m.t, s: m.s }; }
+  store.set("sync", sync);
+  syMerge(); syPaint();
+}
+function syLink(run, url) {
+  const l = { ok: false, ws: null, tries: 0, retry: 0, ping: 0 };
+  l.open = () => {
+    if (run !== syRun) return;
+    clearTimeout(l.retry);
+    let buf = new Uint8Array(0), ws;
+    const again = () => { l.retry = setTimeout(l.open, Math.min(30000, 1500 * 2 ** l.tries++)); };
+    try { ws = l.ws = new WebSocket(url, "mqtt"); } catch (e) { again(); return; }
+    ws.binaryType = "arraybuffer";
+    const slow = setTimeout(() => { if (!l.ok) ws.close(); }, 12000);
+    ws.onopen = () => ws.send(syPkt(0x10, [...syStr("MQTT"), 4, 2, 0, 60, ...syStr("lgb" + syHex(crypto.getRandomValues(new Uint8Array(8))))]));
+    ws.onclose = () => { clearTimeout(slow); clearInterval(l.ping); if (l.ws !== ws) return; l.ok = false; if (run === syRun) { again(); syPaint(); } };
+    ws.onmessage = (e) => {
+      const add = new Uint8Array(e.data), all = new Uint8Array(buf.length + add.length);
+      all.set(buf); all.set(add, buf.length); buf = all;
+      for (;;) {
+        let len = 0, mul = 1, i = 1, b = 128;
+        while (b & 128) { if (i >= buf.length || i > 4) { if (i > 4) ws.close(); return; } b = buf[i++]; len += (b & 127) * mul; mul *= 128; }
+        if (len > 4096) { ws.close(); return; }
+        if (buf.length < i + len) return;
+        const type = buf[0] >> 4, body = buf.slice(i, i + len); buf = buf.slice(i + len);
+        if (type === 2) {
+          if (body[1] !== 0) { ws.close(); return; }
+          l.ok = true; l.tries = 0;
+          ws.send(syPkt(0x82, [0, 1, ...syStr(run.room + "+"), 0]));
+          l.ping = setInterval(() => { try { ws.send(new Uint8Array([0xc0, 0])); } catch (err) {} }, 45000);
+          syPublish(); syPaint();
+        } else if (type === 3) {
+          const tl = (body[0] << 8) | body[1];
+          syReceive(run, syDec.decode(body.slice(2, 2 + tl)), body.slice(2 + tl));
+        }
+      }
+    };
+  };
+  l.close = () => { clearTimeout(l.retry); clearInterval(l.ping); const ws = l.ws; l.ws = null; l.ok = false; if (ws) ws.close(); };
+  return l;
+}
+async function syStart() {
+  if (!sync) return;
+  syStop();
+  const run = syRun = { links: [], id: syId() };
+  let k;
+  try { k = await syKeys(sync.code); } catch (e) { return; }
+  if (run !== syRun) return;
+  Object.assign(run, k);
+  run.links = SY_RELAYS.map((u) => syLink(run, u));
+  run.links.forEach((l) => l.open());
+}
+function syStop() { const r = syRun; syRun = null; if (r) r.links.forEach((l) => l.close()); }
+function syChanged() { if (!sync) return; clearTimeout(syTimer); syTimer = setTimeout(() => { syTimer = 0; syPublish(); }, 600); }
+function syJoin(code) { sync = { code, t: 0, peers: {} }; store.set("sync", sync); syMerge(); syPaint(); syStart(); }
+async function syLeave() {
+  clearTimeout(syTimer);
+  const run = syRun;
+  await syPublish({ bye: 1, s: "" });
+  if (syRun === run) syRun = null;
+  // 보내자마자 끊으면 중계 서버가 마지막 메시지를 버리므로 잠시 뒤에 닫는다
+  if (run) setTimeout(() => run.links.forEach((l) => l.close()), 2000);
+  sync = null; store.set("sync", null); syMerge(); syPaint();
+}
+let syAway = 0;
+document.addEventListener("visibilitychange", () => {
+  if (!sync) return;
+  if (document.hidden) { syAway = Date.now(); if (syTimer) { clearTimeout(syTimer); syTimer = 0; syPublish(); } }
+  else if (!syRun || Date.now() - syAway > 15000 || !syRun.links.some((l) => l.ok)) syStart();
+});
+window.addEventListener("online", () => { if (sync) syStart(); });
+
+function renderStarInfo() {
+  const b = $("#starInfo");
+  b.disabled = !SYNC_OK;
+  b.textContent = "★ " + state.stars.size + (sync ? " · 상대 " + state.pstars.size : SYNC_OK ? " · 연동" : "");
+}
+function syPaint() {
+  renderStarInfo();
+  const q = state.deck[state.idx], p = $(".pstar", card);
+  if (p) p.hidden = !state.pstars.has(q);
+  if (openSheet === $("#filterSheet") && draft) { if (!sync) draft.pstar = false; renderFilter(); }
+  if (openSheet === $("#syncSheet")) renderSync();
+}
+function renderSync() {
+  const el = $("#syBody");
+  if (!sync) {
+    if ($("#syIn")) return; // 입력 중인 코드를 지우지 않는다
+    el.innerHTML = `<p class="sy-p">두 휴대폰에 같은 코드를 넣으면 서로 ★ 표시한 문제가 보여요. 한 사람이 코드를 만들어 보내고, 다른 사람은 받은 코드를 넣으면 됩니다.</p>
+      <button class="ctrl primary wide" type="button" data-sy="new">연동 코드 만들기</button>
+      <div class="sy-col"><label class="sy-p" for="syIn">받은 코드가 있으면</label>
+      <input class="sy-in" id="syIn" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE-23456">
+      <button class="ctrl" type="button" data-sy="join">이 코드로 연결</button><p class="sy-err" id="syErr" role="status"></p></div>
+      <p class="sy-note">★ 표시한 문제 번호만 암호화해서 무료 공개 중계 서버를 거쳐 보냅니다. 이름이나 성경 본문은 보내지 않아요.</p>`;
+    return;
+  }
+  const on = !!syRun && syRun.links.some((l) => l.ok), peers = Object.keys(sync.peers).length;
+  const both = [...state.stars].filter((n) => state.pstars.has(n)).length;
+  const say = !on ? (navigator.onLine === false ? "인터넷이 끊겨 있어요. 연결되면 자동으로 맞춰집니다." : "연결하는 중이에요.") : peers ? "연결됐어요. ★를 누르면 서로에게 바로 보여요." : "상대가 이 코드를 넣기를 기다리고 있어요.";
+  el.innerHTML = `<p class="sy-p" role="status">${say}</p>
+    <div class="sy-col"><p class="sy-code">${syPretty(sync.code)}</p><button class="ctrl${peers ? "" : " primary"}" type="button" data-sy="share">코드 보내기</button></div>
+    <dl class="sy-nums"><div><dt>내 ★</dt><dd>${state.stars.size}</dd></div><div><dt>상대 ★</dt><dd>${state.pstars.size}</dd></div><div><dt>둘 다 ★</dt><dd>${both}</dd></div></dl>
+    <div class="sy-col"><button class="ctrl" type="button" data-sy="theirs" ${state.pstars.size ? "" : "disabled"}>상대 ★ 문제 풀기</button>
+    <button class="ctrl" type="button" data-sy="all" ${state.pstars.size + state.stars.size ? "" : "disabled"}>둘의 ★ 모두 풀기</button></div>
+    <button class="link-btn danger" type="button" data-sy="leave">연동 해제</button>`;
+}
+$("#starInfo").addEventListener("click", () => { if (!SYNC_OK) return; $("#syBody").innerHTML = ""; renderSync(); showSheet($("#syncSheet")); });
+$("#syBody").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-sy]"); if (!b) return;
+  const act = b.dataset.sy;
+  if (act === "new") syJoin(syNewCode());
+  else if (act === "join") {
+    const c = syReadCode($("#syIn").value);
+    if (c) syJoin(c); else $("#syErr").textContent = "코드는 영문과 숫자 10자리예요. 받은 메시지를 그대로 붙여넣어도 됩니다.";
+  } else if (act === "share") {
+    const text = `누가복음 골든벨 별표 연동 코드: ${syPretty(sync.code)}\n앱 위쪽 '★ 연동'을 누르고 받은 코드 칸에 넣어 주세요.`;
+    if (navigator.share) { try { await navigator.share({ text }); return; } catch (err) { if (err && err.name === "AbortError") return; } }
+    try { await navigator.clipboard.writeText(text); toast("코드를 복사했어요. 카톡에 붙여넣어 보내세요"); } catch (err) { toast("코드를 길게 눌러 복사해 주세요"); }
+  } else if (act === "theirs" || act === "all") {
+    buildDeck({ chs: [], types: [], star: act === "all", pstar: true, order: "seq" }); closeSheets(); setTab("quiz"); renderCard();
+  } else if (act === "leave") { b.disabled = true; await syLeave(); toast("연동을 해제했어요"); }
+});
+
 /* ---------- Tabs ---------- */
 function setTab(t) {
   state.tab = t;
@@ -1232,7 +1460,9 @@ function start(data) {
   if (data && typeof data.revealed === "boolean") state.revealed = data.revealed;
   const h = location.hash.slice(1);
   setTab(data && data.tab ? data.tab : (h === "bible" || h === "notes" ? h : "quiz"));
+  syMerge();
   renderCard();
+  syStart();
 }
 window.claude?.hot?.snapshot?.(() => ({ tab: state.tab, revealed: state.revealed }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
