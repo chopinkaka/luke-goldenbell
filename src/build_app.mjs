@@ -110,8 +110,11 @@ const tpl = fs.readFileSync(tplPath, "utf8");
 if (!tpl.includes("/*__DATA__*/null") || !tpl.includes("/*__PWA__*/")) throw new Error("placeholder missing");
 const filled = tpl.replace("/*__DATA__*/null", () => json);
 
-// 1) 클로드 아티팩트용 (문서 골격 없이)
-const artifact = filled.replace("/*__PWA__*/", "");
+// 1) 클로드 아티팩트용 (완전한 HTML 문서)
+const plain = filled.replace("/*__PWA__*/", "");
+const headEnd = plain.indexOf("</style>") + "</style>".length;
+const search = `<meta name="claude:search" content="누가복음 골든벨 연습용 퀴즈 앱. 문제 ${quiz.length}개를 카드로 넘기며 풀고 탭하면 정답이 나온다. 장별 핵심정리와 암기 묶음, 누가복음 장별 읽기 탭이 있다. 성경 퀴즈 플래시카드.">`;
+const artifact = `<!DOCTYPE html>\n<html lang="ko">\n<head>\n${plain.slice(0, headEnd).replace("</title>", () => "</title>\n" + search)}\n</head>\n<body>\n${plain.slice(headEnd).trim()}\n</body>\n</html>\n`;
 fs.writeFileSync(outPath, artifact, "utf8");
 console.log("wrote", outPath, Math.round(Buffer.byteLength(artifact) / 1024) + "KB");
 
