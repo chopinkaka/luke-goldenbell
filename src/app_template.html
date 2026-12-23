@@ -197,8 +197,47 @@ button:focus-visible, .card:focus-visible, .v.has-q:focus-visible { outline: 2.5
 .rd-nav button, .rd-quiz { height: 48px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; }
 .rd-nav button:disabled { opacity: .35; cursor: default; }
 
+/* ---------- Notes ---------- */
+.nt-bar { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+.nt-bar-inner { display: flex; align-items: center; gap: 6px; max-width: 760px; margin-inline: auto; padding-block: 10px; }
+.nt-bar .chip { white-space: nowrap; }
+.nt-bar .cover-btn { margin-left: auto; }
+.nt-bar .cover-btn[aria-pressed="true"] { background: var(--gold-soft); color: var(--gold); border-color: var(--gold-strong); }
+.nt-list { max-width: 760px; margin-inline: auto; padding-block: 14px 28px; display: grid; gap: 10px; }
+.nt-lead { margin: 0; font-size: 14px; color: var(--muted); word-break: keep-all; }
+.nt { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); min-width: 0; }
+.nt-head { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 0; background: none; text-align: left; min-height: 56px; border-radius: 16px; }
+.nt-head b { flex: none; min-width: 1.5em; font-family: var(--font-display); font-size: 22px; line-height: 1.1; color: var(--gold); font-variant-numeric: tabular-nums; }
+.nt-head span { flex: 1; min-width: 0; font-weight: 600; font-size: 16px; line-height: 1.4; word-break: keep-all; }
+.nt-head svg { flex: none; width: 18px; height: 18px; color: var(--muted); transition: transform .2s; }
+.nt-head[aria-expanded="true"] svg { transform: rotate(180deg); }
+.nt-body { padding: 0 14px 16px; display: grid; gap: 18px; }
+.nt-body h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.nt-desc { margin: 0; font-size: 13px; color: var(--muted); }
+.flow { list-style: none; margin: 0; padding: 0; }
+.flow li { display: flex; align-items: flex-start; gap: 8px; padding: 3px 0; font-size: 16px; word-break: keep-all; }
+.flow li > span { flex: 1; min-width: 0; padding-top: 6px; }
+.r-btn { flex: none; min-height: 36px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: var(--gold); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; max-width: 38%; text-align: right; overflow-wrap: anywhere; }
+.r-btn:active { background: var(--gold-soft); }
+.kv { list-style: none; margin: 0; padding: 0; }
+.kv li { display: flex; align-items: center; gap: 4px; border-top: 1px solid var(--line); }
+.kv li:last-child { border-bottom: 1px solid var(--line); }
+.kv-main { flex: 1; min-width: 0; display: grid; gap: 1px; justify-items: start; padding: 8px 0; border: 0; background: none; text-align: left; word-break: keep-all; user-select: text; -webkit-user-select: text; }
+.kv-k { font-size: 13px; color: var(--muted); }
+.kv-v { font-size: 17px; font-weight: 600; line-height: 1.4; border-radius: 6px; }
+.mem { display: grid; gap: 8px; }
+.mem-v { width: 100%; display: grid; gap: 2px; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--surface-2); text-align: left; }
+.mem-v small { font-size: 12px; font-weight: 600; color: var(--gold); }
+.mem-v span { font-family: var(--font-scripture); font-size: 17px; line-height: 1.75; word-break: keep-all; overflow-wrap: anywhere; justify-self: start; border-radius: 6px; }
+.mem-v.none span { font-family: var(--font-ui); font-size: 14px; color: var(--muted); }
+.covered .kv-main:not(.show) .kv-v { color: transparent; background: var(--surface-2); }
+.covered .mem-v:not(.show):not(.none) span { color: transparent; background: var(--line); }
+.nt-go { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.nt-go button { height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; }
+.nt-fresh { width: 100%; min-height: 50px; padding: 0 14px; border-radius: 14px; border: 0; background: var(--ink); color: var(--bg); font-weight: 600; }
+
 /* ---------- Tab bar ---------- */
-.tabbar { flex: none; display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); background: var(--surface); }
+.tabbar { flex: none; display: grid; grid-template-columns: 1fr 1fr 1fr; border-top: 1px solid var(--line); background: var(--surface); }
 .tab { height: 58px; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .tab svg { width: 22px; height: 22px; }
 .tab[aria-selected="true"] { color: var(--ink); }
@@ -312,6 +351,17 @@ button:focus-visible, .card:focus-visible, .v.has-q:focus-visible { outline: 2.5
     </div>
   </section>
 
+  <section class="view" id="view-notes" aria-label="핵심정리" hidden>
+    <div class="scroll" id="notesScroll">
+      <div class="nt-bar"><div class="gutter"><div class="nt-bar-inner">
+        <button class="chip" type="button" data-mode="ch">장별 정리</button>
+        <button class="chip" type="button" data-mode="th">한눈에 암기</button>
+        <button class="chip cover-btn" id="ntCover" type="button">답 가리기</button>
+      </div></div></div>
+      <div class="gutter"><div class="nt-list" id="ntList"></div></div>
+    </div>
+  </section>
+
   <section class="view" id="view-bible" aria-label="성경읽기" hidden>
     <div class="scroll" id="bibleList"></div>
     <div class="scroll" id="bibleReader" hidden>
@@ -344,6 +394,10 @@ button:focus-visible, .card:focus-visible, .v.has-q:focus-visible { outline: 2.5
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3.5" width="13" height="16" rx="2.5" fill="currentColor" fill-opacity=".14"/><path d="M4 7.5v11a2.5 2.5 0 0 0 2.5 2.5H15"/></svg>
       퀴즈
     </button>
+    <button class="tab" id="tab-notes" role="tab" type="button" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5" fill="currentColor" fill-opacity=".14"/><path d="M8.5 8.5l1.2 1.2 2-2.2M13.5 9h2.5M8.5 14.5l1.2 1.2 2-2.2M13.5 15h2.5"/></svg>
+      핵심정리
+    </button>
     <button class="tab" id="tab-bible" role="tab" type="button" aria-selected="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 6.5C10.3 5 7.6 4.5 4 4.8v13.6c3.6-.3 6.3.2 8 1.6 1.7-1.4 4.4-1.9 8-1.6V4.8c-3.6-.3-6.3.2-8 1.7z" fill="currentColor" fill-opacity=".14"/><path d="M12 6.5V20"/></svg>
       성경읽기
@@ -367,7 +421,8 @@ button:focus-visible, .card:focus-visible, .v.has-q:focus-visible { outline: 2.5
         <button class="chip" type="button" data-v="shuffle">섞기</button>
       </div>
     </section>
-    <section class="fs-sec"><h3>다시 볼 문제</h3><div class="chips"><button class="chip" id="fsStar" type="button" aria-pressed="false"></button></div></section>
+    <section class="fs-sec"><h3>모아 풀기</h3><div class="chips"><button class="chip" id="fsStar" type="button" aria-pressed="false"></button><button class="chip" id="fsFresh" type="button" aria-pressed="false"></button></div></section>
+    <section class="fs-sec" id="fsResumeSec" hidden><h3>풀던 곳</h3><button class="link-btn" id="fsResume" type="button"></button></section>
   </div>
   <div class="gutter sheet-actions"><button class="ctrl primary wide" id="fsApply" type="button"></button></div>
 </div>
@@ -416,6 +471,9 @@ button:focus-visible, .card:focus-visible, .v.has-q:focus-visible { outline: 2.5
 const DATA = /*__DATA__*/null;
 const QUIZ = DATA.quiz;
 const verseCounts = DATA.verseCounts;
+const NOTES = DATA.notes;
+const FRESH_FROM = DATA.freshFrom;
+const FRESH_N = QUIZ.filter((q) => q.n >= FRESH_FROM).length;
 const TYPES = ["단답", "빈칸", "OX", "숫자", "객관식", "누가 말했나", "연결", "순서"];
 const CIRCLED = "①②③④";
 const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2H4.4z" fill="currentColor" fill-opacity=".2"/><path d="M10 20.5a2 2 0 0 0 4 0"/><path d="M12 3v2"/></svg>';
@@ -458,9 +516,11 @@ const gaeCount = () => Object.keys(state.gae).filter((c) => Array.isArray(state.
 /* ---------- Deck ---------- */
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function matches(f) {
-  return QUIZ.filter((q) => (!f.chs.length || f.chs.includes(q.ch)) && (!f.types.length || f.types.includes(q.t)) && (!f.star || state.stars.has(q.n)));
+  return QUIZ.filter((q) => (!f.chs.length || f.chs.includes(q.ch)) && (!f.types.length || f.types.includes(q.t)) && (!f.star || state.stars.has(q.n)) && (!f.fresh || q.n >= FRESH_FROM));
 }
 function buildDeck(f) {
+  // 많이 풀던 묶음에서 다른 범위로 옮기면 위치를 기억해 두고, 문제 범위 창에서 이어 풀 수 있게 한다
+  if (Array.isArray(state.deck) && state.deck.length > 60 && state.idx > 0 && state.idx < state.deck.length) store.set("resume", { filter: state.filter, deck: state.deck, idx: state.idx });
   const list = matches(f).map((q) => q.n);
   state.filter = f;
   state.deck = f.order === "shuffle" ? shuffle(list) : list;
@@ -473,6 +533,7 @@ function deckLabel(f) {
   parts.push(f.chs.length ? f.chs.slice().sort((a, b) => (a || 99) - (b || 99)).map((c) => (c === 0 ? "종합" : c + "장")).join("·") : "전체");
   if (f.types.length) parts.push(f.types.join("·"));
   if (f.star) parts.push("★만");
+  if (f.fresh) parts.push("추가 문제");
   parts.push(f.order === "shuffle" ? "섞기" : "순서대로");
   return parts.join(" · ");
 }
@@ -744,6 +805,11 @@ function renderFilter() {
   document.querySelectorAll("#fsOrder .chip").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === draft.order)));
   $("#fsStar").setAttribute("aria-pressed", String(draft.star));
   $("#fsStar").textContent = `★ 표시한 문제만 (${state.stars.size})`;
+  $("#fsFresh").setAttribute("aria-pressed", String(!!draft.fresh));
+  $("#fsFresh").textContent = `추가 문제만 (${FRESH_N})`;
+  const rs = store.get("resume", null), canResume = !!rs && Array.isArray(rs.deck) && rs.deck.every((x) => byNo.has(x));
+  $("#fsResumeSec").hidden = !canResume;
+  if (canResume) $("#fsResume").textContent = `${deckLabel(rs.filter)} · ${rs.idx + 1}번째부터 이어서`;
   const n = matches(draft).length;
   $("#fsApply").textContent = n ? `${n}문제로 시작` : "조건에 맞는 문제가 없어요";
   $("#fsApply").disabled = !n;
@@ -760,8 +826,76 @@ $("#fsType").addEventListener("click", (e) => {
 });
 $("#fsOrder").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (!b) return; draft.order = b.dataset.v; renderFilter(); });
 $("#fsStar").addEventListener("click", () => { draft.star = !draft.star; renderFilter(); });
+$("#fsFresh").addEventListener("click", () => { draft.fresh = !draft.fresh; renderFilter(); });
+$("#fsResume").addEventListener("click", () => {
+  const rs = store.get("resume", null); if (!rs) return;
+  const leaving = { filter: state.filter, deck: state.deck, idx: state.idx };
+  state.filter = rs.filter; state.deck = rs.deck; state.idx = rs.idx; state.revealed = false;
+  store.set("filter", rs.filter); store.set("deck", rs.deck); store.set("idx", rs.idx);
+  store.set("resume", leaving.deck.length > 60 && leaving.idx > 0 && leaving.idx < leaving.deck.length ? leaving : null);
+  closeSheets(); renderCard();
+});
 $("#fsApply").addEventListener("click", () => { buildDeck(draft); closeSheets(); renderCard(); });
 $("#deckBtn").addEventListener("click", openFilter);
+
+/* ---------- Notes (핵심정리) ---------- */
+const parseRef = (ref) => {
+  const vs = []; let c = null;
+  for (const p of ref.split(",")) {
+    const m = p.match(/^(?:(\d+):)?(\d+)(?:-(\d+))?$/);
+    if (!m) continue;
+    if (m[1]) c = +m[1];
+    for (let v = +m[2]; v <= +(m[3] || m[2]); v++) vs.push([c, v]);
+  }
+  return vs;
+};
+const nt = { mode: store.get("ntMode", "ch"), cover: store.get("ntCover", false), open: { ch: new Set(), th: new Set() }, top: { ch: 0, th: 0 }, dirty: true };
+const refBtn = (r) => `<button class="r-btn" type="button" data-ref="${r}" aria-label="눅 ${r} 본문 보기">${r.replace(/,/g, ", ")}</button>`;
+const kvList = (rows) => `<ul class="kv">${rows.map(([k, v, r]) => `<li><button class="kv-main" type="button"><span class="kv-k">${esc(k)}</span><span class="kv-v">${esc(v)}</span></button>${refBtn(r)}</li>`).join("")}</ul>`;
+function noteBody(i) {
+  if (nt.mode === "th") { const t = NOTES.themes[i]; return (t.d ? `<p class="nt-desc">${esc(t.d)}</p>` : "") + kvList(t.rows); }
+  const n = NOTES.chapters[i], c = i + 1;
+  const mem = n.mem.map((r) => {
+    const texts = parseRef(r).map(([a, b]) => state.gae[a]?.[b - 1]);
+    const has = texts.every(Boolean);
+    return `<button class="mem-v${has ? "" : " none"}" type="button"><small>${r}</small><span>${has ? esc(texts.join(" ")) : "성경읽기에서 개역개정을 가져오면 본문이 보여요"}</span></button>`;
+  }).join("");
+  return `<div><h3>주요 내용</h3><ul class="flow">${n.flow.map(([t, r]) => `<li><span>${esc(t)}</span>${refBtn(r)}</li>`).join("")}</ul></div>` +
+    `<div><h3>외울 것</h3>${kvList(n.keys)}</div><div><h3>외울 구절</h3><div class="mem">${mem}</div></div>` +
+    `<div class="nt-go"><button type="button" data-quiz="${c}">${c}장 문제 ${qCountByCh[c]}개</button><button type="button" data-read="${c}">${c}장 읽기</button></div>`;
+}
+function renderNotes() {
+  nt.dirty = false;
+  const ch = nt.mode === "ch", list = ch ? NOTES.chapters : NOTES.themes;
+  document.querySelectorAll(".nt-bar [data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === nt.mode)));
+  $("#ntCover").setAttribute("aria-pressed", String(nt.cover));
+  $("#ntList").classList.toggle("covered", nt.cover);
+  $("#ntList").innerHTML =
+    `<p class="nt-lead">${ch ? "장을 누르면 주요 내용과 외울 것이 펼쳐져요. 절 번호를 누르면 본문이 나와요." : "여러 장에 흩어진 숫자, 이름, 곳을 묶었어요."}${nt.cover ? " 가려진 답은 누르면 보여요." : ""}</p>` +
+    list.map((x, i) => {
+      const open = nt.open[nt.mode].has(i);
+      return `<section class="nt"><button class="nt-head" type="button" data-i="${i}" aria-expanded="${open}">${ch ? `<b>${i + 1}</b>` : ""}<span>${esc(x.t)}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>${open ? `<div class="nt-body">${noteBody(i)}</div>` : ""}</section>`;
+    }).join("") +
+    `<button class="nt-fresh" type="button" data-fresh>추가 문제 ${FRESH_N}개만 풀기</button>`;
+}
+$(".nt-bar").addEventListener("click", (e) => {
+  const m = e.target.closest("[data-mode]"), sc = $("#notesScroll");
+  if (m) { if (m.dataset.mode === nt.mode) return; nt.top[nt.mode] = sc.scrollTop; nt.mode = m.dataset.mode; store.set("ntMode", nt.mode); renderNotes(); sc.scrollTop = nt.top[nt.mode]; }
+  else if (e.target.closest("#ntCover")) { nt.cover = !nt.cover; store.set("ntCover", nt.cover); const y = sc.scrollTop; renderNotes(); sc.scrollTop = y; }
+});
+$("#ntList").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.i != null) {
+    const i = Number(b.dataset.i), set = nt.open[nt.mode], sec = b.parentElement;
+    if (set.has(i)) { set.delete(i); $(".nt-body", sec).remove(); }
+    else { set.add(i); sec.insertAdjacentHTML("beforeend", `<div class="nt-body">${noteBody(i)}</div>`); }
+    b.setAttribute("aria-expanded", String(set.has(i)));
+  } else if (b.dataset.ref) openRef({ ref: b.dataset.ref.replace(/,/g, ", "), vs: parseRef(b.dataset.ref) });
+  else if (b.dataset.quiz) quizChapter(Number(b.dataset.quiz));
+  else if (b.dataset.read) { setTab("bible"); openChapter(Number(b.dataset.read)); }
+  else if ("fresh" in b.dataset) { buildDeck({ chs: [], types: [], star: false, fresh: true, order: "seq" }); setTab("quiz"); renderCard(); }
+  else if (nt.cover) b.classList.toggle("show");
+});
 
 /* ---------- Bible ---------- */
 function renderList() {
@@ -1047,7 +1181,7 @@ $("#imSave").addEventListener("click", () => {
       incoming[index] || state.gae[chapter]?.[index] || null);
   }
   if (!store.set("gae", next)) { toast("저장 공간이 부족해서 저장하지 못했어요"); return; }
-  state.gae = next;
+  state.gae = next; nt.dirty = true;
   const n = Object.keys(imParsed).length;
   closeSheets();
   toast(`개역개정 ${n}개 장을 저장했어요`);
@@ -1055,7 +1189,7 @@ $("#imSave").addEventListener("click", () => {
 });
 $("#imClear").addEventListener("click", () => {
   if (!clearArmed) { clearArmed = 1; renderClearBtn(); setTimeout(() => { clearArmed = 0; if (!$("#importSheet").hidden) renderClearBtn(); }, 4000); return; }
-  state.gae = {}; store.set("gae", {});
+  state.gae = {}; store.set("gae", {}); nt.dirty = true;
   clearArmed = 0;
   closeSheets();
   toast("가져온 개역개정 본문을 지웠어요");
@@ -1067,6 +1201,9 @@ function setTab(t) {
   state.tab = t;
   $("#view-quiz").hidden = t !== "quiz";
   $("#view-bible").hidden = t !== "bible";
+  $("#view-notes").hidden = t !== "notes";
+  $("#tab-notes").setAttribute("aria-selected", String(t === "notes"));
+  if (t === "notes" && nt.dirty) renderNotes();
   $("#tab-quiz").setAttribute("aria-selected", String(t === "quiz"));
   $("#tab-bible").setAttribute("aria-selected", String(t === "bible"));
   if (t === "bible") {
@@ -1076,8 +1213,9 @@ function setTab(t) {
   if (location.hash !== "#" + t) { try { history.replaceState(null, "", "#" + t); } catch (e) {} }
 }
 $("#tab-quiz").addEventListener("click", () => setTab("quiz"));
+$("#tab-notes").addEventListener("click", () => setTab("notes"));
 $("#tab-bible").addEventListener("click", () => setTab("bible"));
-window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h === "quiz" || h === "bible") setTab(h); });
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h === "quiz" || h === "notes" || h === "bible") setTab(h); });
 
 /* ---------- Start ---------- */
 function start(data) {
@@ -1087,12 +1225,13 @@ function start(data) {
     const missing = matches(state.filter).filter(q => q.n > store.get("quizCount", 327) && !state.deck.includes(q.n)).map(q => q.n);
     state.deck.push(...(state.filter.order === "shuffle" ? shuffle(missing) : missing));
     store.set("deck", state.deck);
+    setTimeout(() => toast(`추가 문제 ${FRESH_N}개와 핵심정리 탭이 생겼어요`), 600);
   }
   store.set("quizCount", QUIZ.length);
   if (!(state.idx >= 0 && state.idx <= state.deck.length)) state.idx = 0;
   if (data && typeof data.revealed === "boolean") state.revealed = data.revealed;
   const h = location.hash.slice(1);
-  setTab(data && data.tab ? data.tab : (h === "bible" ? "bible" : "quiz"));
+  setTab(data && data.tab ? data.tab : (h === "bible" || h === "notes" ? h : "quiz"));
   renderCard();
 }
 window.claude?.hot?.snapshot?.(() => ({ tab: state.tab, revealed: state.revealed }));

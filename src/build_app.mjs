@@ -4,6 +4,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { chapters, themes } from "./notes.mjs";
+
+const FRESH_FROM = 336; // 이 번호부터 '추가 문제'로 묶는다
 
 const [txtPath, outPath, pwaDirArg] = process.argv.slice(2);
 const tplPath = path.join(path.dirname(fileURLToPath(import.meta.url)), "app_template.html");
@@ -89,7 +92,20 @@ const types = {};
 quiz.forEach((q) => (types[q.t] = (types[q.t] || 0) + 1));
 console.log({ questions: quiz.length, types, synth: quiz.filter((q) => q.ch === 0).length });
 
-const json = JSON.stringify({ quiz, verseCounts }).replace(/</g, "\\u003c");
+// ---- 핵심정리: 근거 절이 실제로 있는지 확인 ----
+function checkRef(ref, where) {
+  let cur = null;
+  for (const p of ref.split(",")) {
+    const m = p.match(/^(?:(\d+):)?(\d+)(?:-(\d+))?$/);
+    if (m && m[1]) cur = +m[1];
+    if (!m || !cur || cur > 24 || +(m[3] || m[2]) > verseCounts[cur - 1]) warn("핵심정리 근거", where, ref);
+  }
+}
+if (chapters.length !== 24) warn("핵심정리 장 수", chapters.length);
+chapters.forEach((c, i) => { c.flow.forEach((x) => checkRef(x[1], i + 1)); c.keys.forEach((x) => checkRef(x[2], i + 1)); c.mem.forEach((x) => checkRef(x, i + 1)); });
+themes.forEach((t) => t.rows.forEach((x) => checkRef(x[2], t.t)));
+
+const json = JSON.stringify({ quiz, verseCounts, freshFrom: FRESH_FROM, notes: { chapters, themes } }).replace(/</g, "\\u003c");
 const tpl = fs.readFileSync(tplPath, "utf8");
 if (!tpl.includes("/*__DATA__*/null") || !tpl.includes("/*__PWA__*/")) throw new Error("placeholder missing");
 const filled = tpl.replace("/*__DATA__*/null", () => json);

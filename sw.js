@@ -1,5 +1,5 @@
-// 누가복음 골든벨 오프라인 캐시 (build ba6a32cdfa)
-const CACHE = "lukegb-ba6a32cdfa";
+// 누가복음 골든벨 오프라인 캐시 (build 540e53a399)
+const CACHE = "lukegb-540e53a399";
 const FONTS = "lukegb-fonts";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./icons/apple-touch-icon.png"];
 
